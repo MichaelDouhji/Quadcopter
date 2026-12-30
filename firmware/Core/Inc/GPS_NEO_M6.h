@@ -1,103 +1,78 @@
-#ifndef MPU6050_H
-#define MPU6050_H
+/**
+  ******************************************************************************
+  * @file    gps_neo6m.h
+  * @brief   u-blox NEO-6M GPS driver (STM32 HAL, UART + Circular DMA)
+  *
+  * Uses Circular-mode DMA so the hardware is ALWAYS receiving, with no gap
+  * where bytes could be lost (unlike Normal-mode DMA, which briefly stops
+  * between an idle event and the next re-arm call). The RX event callback
+  * tracks a moving read position, assembles lines byte-by-byte from newly
+  * arrived data, and parses each complete line as soon as it's found.
+  *
+  * REQUIRES: DMA RX enabled for the chosen UART in CubeMX, Mode = CIRCULAR
+  * (not Normal). This generates a hdma_usartX_rx handle linked to
+  * huartX.hdmarx automatically.
+  ******************************************************************************
+  */
+#ifndef GPS_NEO6M_H
+#define GPS_NEO6M_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "main.h"
 
-#define MPU6050_REG_SMPLRT_DIV    0x19 // sample rate divider
-#define MPU6050_REG_CONFIG        0x1A //  low-pass filter
-#define MPU6050_REG_GYRO_CONFIG   0x1B // Gyroscope max angular rate
-#define MPU6050_REG_ACCEL_CONFIG  0x1C // Gyroscope max acceleration
-#define MPU6050_REG_ACCEL_XOUT_H  0x3B 
-#define MPU6050_REG_TEMP_OUT_H    0x41
-#define MPU6050_REG_GYRO_XOUT_H   0x43
-#define MPU6050_REG_PWR_MGMT_1    0x6B // power management 
-#define MPU6050_REG_WHO_AM_I      0x75 // w
-
-#define MPU6050_BURST_LEN         14U
-
-#define MPU6050_ADDR_AD0_LOW      (0x68U << 1)
-#define MPU6050_ADDR_AD0_HIGH     (0x69U << 1)
-
-
-typedef enum {
-    MPU6050_ACCEL_2G  = 0x00,
-    MPU6050_ACCEL_4G  = 0x08,
-    MPU6050_ACCEL_8G  = 0x10,
-    MPU6050_ACCEL_16G = 0x18
-} MPU6050_AccelScale;
-
-typedef enum {
-    MPU6050_GYRO_250DPS  = 0x00,
-    MPU6050_GYRO_500DPS  = 0x08,
-    MPU6050_GYRO_1000DPS = 0x10,
-    MPU6050_GYRO_2000DPS = 0x18
-} MPU6050_GyroScale;
-
-typedef enum {
-    MPU6050_DLPF_256HZ = 0x00,
-    MPU6050_DLPF_188HZ = 0x01,
-    MPU6050_DLPF_98HZ  = 0x02,
-    MPU6050_DLPF_42HZ  = 0x03,
-    MPU6050_DLPF_20HZ  = 0x04,
-    MPU6050_DLPF_10HZ  = 0x05,
-    MPU6050_DLPF_5HZ   = 0x06
-} MPU6050_DLPF;
-
-typedef enum {
-    MPU6050_OK               = 0,
-    MPU6050_ERR_NOT_FOUND    = 1,
-    MPU6050_ERR_I2C_WRITE    = 2,
-    MPU6050_ERR_I2C_READ     = 3
-} MPU6050_Status;
+#define GPS_DMA_BUF_LEN   512U  /* circular capture buffer */
+#define GPS_LINE_BUF_LEN  96U   /* max length of one NMEA sentence */
 
 typedef struct {
-    I2C_HandleTypeDef  *hi2c;
-    uint8_t             dev_address;      /* Left-shifted addr, e.g. MPU6050_ADDR_AD0_LOW */
-    MPU6050_AccelScale  accel_scale;
-    MPU6050_GyroScale   gyro_scale;
-    MPU6050_DLPF        dlpf_filter;
-    uint8_t             sample_rate_div;  /* Sample Rate = 1kHz / (1 + div), ignored above 188Hz DLPF */
-    uint32_t            i2c_timeout_ms;   /* e.g. 100 -- lower this for tighter control loops */
-} MPU6050_Config;
+    UART_HandleTypeDef *huart;
 
+    /* --- Circular DMA capture buffer: continuously filled by hardware --- */
+    uint8_t  dma_buf[GPS_DMA_BUF_LEN];
+    uint16_t old_pos;                 /* our last-read position within dma_buf */
 
-typedef struct {
-    /* Hardware / config (copied in from MPU6050_Config at init) */
-    I2C_HandleTypeDef  *hi2c;
-    uint8_t             dev_address;
-    uint32_t            i2c_timeout_ms;
- 
-    /* Live conversion scalers, derived once at init */
-    float accel_scale_factor;
-    float gyro_scale_factor;
- 
-    /* Bias offsets applied to every reading (set via MPU6050_Calibrate) */
-    float accel_offset[3];
-    float gyro_offset[3];
- 
-    /* Latest converted output */
-    float ax, ay, az;   /* g */
-    float gx, gy, gz;   /* deg/s */
-    float temp_c;        /* degrees Celsius */
-} MPU6050_t;
+    /* --- Line assembly: persists across callback invocations, since a
+     * line can be split across two separate DMA events --- */
+    char    line_acc[GPS_LINE_BUF_LEN];
+    uint8_t line_acc_pos;
 
+    /* --- Debug tap: latest complete raw line (untouched by parsing),
+     * for optional inspection from the main loop --- */
+    char              last_line[GPS_LINE_BUF_LEN];
+    volatile uint8_t  last_line_new;
 
-MPU6050_Status MPU6050_Init(MPU6050_t *dev, const MPU6050_Config *cfg);
- 
-MPU6050_Status MPU6050_ReadAll(MPU6050_t *dev);
+    /* --- Parsed state (updated whenever a relevant sentence completes) --- */
+    uint8_t  fix_valid;
+    uint8_t  satellites;
+    float    latitude;
+    float    longitude;
+    float    altitude_m;
+    float    speed_kmh;
+    float    course_deg;
+    uint32_t utc_time;
+} GPS_t;
 
-MPU6050_Status MPU6050_Read_Accel(MPU6050_t *dev);
-MPU6050_Status MPU6050_Read_Gyro(MPU6050_t *dev);
-MPU6050_Status MPU6050_Read_Temp(MPU6050_t *dev);
+/* Initializes the struct and starts continuous circular DMA reception.
+ * Call once at startup, after the UART + its DMA are already initialized. */
+void GPS_Init(GPS_t *gps, UART_HandleTypeDef *huart);
 
-MPU6050_Status MPU6050_SetAccelScale(MPU6050_t *dev, MPU6050_AccelScale scale);
-MPU6050_Status MPU6050_SetGyroScale(MPU6050_t *dev, MPU6050_GyroScale scale);
+/*
+ * Call this from your project's HAL_UARTEx_RxEventCallback(). Parses any
+ * newly arrived bytes immediately (in interrupt context) -- this is
+ * lightweight (a handful of atof/atoi calls per sentence, a few times a
+ * second), so it's fine here, but keep that in mind if you ever add
+ * something heavier downstream.
+ */
+void GPS_UART_RxEventCallback(GPS_t *gps, UART_HandleTypeDef *huart, uint16_t Size);
 
-MPU6050_Status MPU6050_Calibrate(MPU6050_t *dev, uint16_t num_samples, float gravity_z);
+/* No longer required for parsing (that now happens in the callback), but
+ * kept as a harmless no-op so existing call sites don't need to change. */
+void GPS_Process(GPS_t *gps);
 
-void MPU6050_BusRecovery(I2C_HandleTypeDef *hi2c,
-                          GPIO_TypeDef *scl_port, uint16_t scl_pin,
-                          GPIO_TypeDef *sda_port, uint16_t sda_pin);
+#ifdef __cplusplus
+}
+#endif
 
-
+#endif /* GPS_NEO6M_H */
