@@ -1,0 +1,16 @@
+# STM32CubeIDE / toolchain build output
+Debug/
+Release/
+**/Debug/
+**/Release/
+
+# Compiled objects and firmware artifacts
+*.o
+*.elf
+*.hex
+*.bin
+*.map
+*.list
+
+# Archives
+*.zip
