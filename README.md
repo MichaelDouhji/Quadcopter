@@ -28,7 +28,7 @@ The flight controller pairs an STM32F4 MCU (with ESP32/radio link interface, UAR
 ### PCB & PDB Footprints
 | Board / View | Visual | Notes |
 |---|---|---|
-| Flight Controller 3D View | ![PCB 3D](docs/images/pcb_3dview.png) | Assembled flight controller 3D render |
+| Flight Controller 3D View | ![PCB 3D](docs/images/PCB_3D.png) | Assembled flight controller 3D render |
 | Flight Controller Top Copper | ![PCB Top](docs/images/PCB_TOP.png) | Component placement & routing |
 | Flight Controller Bottom Copper | ![PCB Bottom](docs/images/PCB_BOT.png) | Return paths & secondary routing |
 | PDB 3D View | ![PDB 3D](docs/images/dis_3dview.png) | Battery input & ESC distribution |
