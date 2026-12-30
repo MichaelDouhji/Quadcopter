@@ -42,7 +42,7 @@ The flight controller pairs an STM32F4 MCU (with ESP32/radio link interface, UAR
 
 ## Mechanical & Structural Verification
 ![Arm FEA Deformation](docs/images/deform2.png)
-- Static structural check on the 3D-printed arm prior to flight (add your exact load case, material, and boundary conditions here).
+- Static structural check on the 3D-printed arm prior to flight.
 
 ## Lessons Learned & Known Limitations
 - **No Battery Voltage Measurement or Compensation:** Battery pack voltage is not sensed by the ADC or fed into the motor/thrust model. As the LiPo sags under load or discharges across a flight, thrust per PWM duty cycle drops—shifting hover throttle (`THROTTLE_HOVER`) and degrading disturbance rejection.
