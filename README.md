@@ -26,15 +26,13 @@ The flight controller pairs an STM32F4 MCU (with ESP32/radio link interface, UAR
 - Source/export reference: [`hardware/schematic.pdf`](hardware/schematic.pdf)
 
 ### PCB & PDB Footprints
-| Board / View | Visual | Notes |
-|---|---|---|
-| Flight Controller 3D View | ![PCB 3D](docs/images/PCB_3D.png) | Assembled flight controller 3D render |
-| Flight Controller Top Copper | ![PCB Top](docs/images/PCB_TOP.png) | Component placement & routing |
-| Flight Controller Bottom Copper | ![PCB Bottom](docs/images/PCB_BOT.png) | Return paths & secondary routing |
-| PDB 3D View | ![PDB 3D](docs/images/dis_3dview.png) | Battery input & ESC distribution |
-| PDB Top Copper | ![PDB Top](docs/images/PDB_TOP.png) | PDB top copper & routing |
-| PDB Bottom Copper | ![PDB Bottom](docs/images/PDB_BOT.png) | PDB bottom copper & return paths |
-| PDB Layout | ![PDB Layout](docs/images/distr_uo.png) | Pad/footprint reference |
+| Board / View | Visual |
+|---|---|
+| Flight Controller 3D View | ![PCB 3D](docs/images/PCB_3D.png) |
+| Flight Controller Top Copper | ![PCB Top](docs/images/PCB_TOP.png) |
+| Flight Controller Bottom Copper | ![PCB Bottom](docs/images/PCB_BOT.png) |
+| PDB 3D View | ![PDB 3D](docs/images/dis_3dview.png) |
+| PDB Layout | ![PDB Layout](docs/images/distr_uo.png) |
 
 ## Estimation & Control Architecture
 - **Dual-IMU Fusion:** Primary and secondary MPU-6050 sensors (`I2C1` / `I2C3`, `AD0` low/high) fused with a 3-state attitude Kalman filter (`AttitudeKF_t`) for roll/pitch and bias tracking, plus yaw prediction/gating.
