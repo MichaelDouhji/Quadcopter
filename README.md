@@ -36,7 +36,6 @@ The flight controller pairs an STM32F4 MCU (with ESP32/radio link interface, UAR
 
 ## Estimation & Control Architecture
 - **Dual-IMU Fusion:** Primary and secondary MPU-6050 sensors (`I2C1` / `I2C3`, `AD0` low/high) fused with a 3-state attitude Kalman filter (`AttitudeKF_t`) for roll/pitch and bias tracking, plus yaw prediction/gating.
-- **Interrupt Discipline:** `TIM4` ISR only sets `tim4_tick_flag`; IMU reads, Kalman updates, ZUPT, GPS gating, and control mixing run in `main()`.
 - **Control Loop:** Cascaded pole-placement angular-rate controller with anti-windup and slew-rate-limited PWM output.
 - **Failsafe:** Frame timeout zeroing/disarming (`STM32_Check_Frame_Timeout`) and hardware/software kill gating.
 
