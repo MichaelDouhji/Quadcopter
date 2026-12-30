@@ -2,7 +2,7 @@
 
 From-scratch 4th-year Mechatronics Engineering project (HIAST): a 450 mm diagonal X-configuration quadcopter with a custom STM32 flight controller, dual MPU-6050 IMUs, Kalman-based state estimation, and cascaded pole-placement angular-rate control[cite: 1, 2, 4, 5, 10, 11].
 
-![Quadcopter Photo](docs/images/quadcopter-hero.jpg)
+![Quadcopter Photo](docs/images/Drone_re.jpg)
 
 ## Table of Contents
 - [System Overview](#system-overview)
